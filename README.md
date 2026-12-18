@@ -31,6 +31,28 @@ It opens a native window (WSLg on WSL2). On WSL2 wgpu currently only finds the C
 (llvmpipe), which still manages ~25 frames/s. fastplotlib's notebook support is JupyterLab
 only, so it is not embedded in the marimo notebooks.
 
+### Exporting a video to share
+
+`scripts/export_video.py` renders a stretch of a session in the same layout, offscreen, to an
+MP4 (H.264, yuv420p) that plays in a browser, QuickTime, PowerPoint and Slack without the repo.
+The recording name and time (`mm:ss.ms`) are burned into the top-left corner so viewers can
+point at moments, and the amplitude timeline is zoomed around the clip so its cursor visibly moves.
+
+```bash
+# 15 s of 2024-02-20T12_56_22 starting at 8:15, real time (50 fps)
+uv run --group viz python scripts/export_video.py 2024-02-20T12_56_22 8:15 8:30 -o clip.mp4
+
+# a minute at 4x speed (every 4th frame), or every 5th frame at real time (10 fps)
+uv run --group viz python scripts/export_video.py 2024-02-20T12_56_22 8:00 9:00 --speed 4
+uv run --group viz python scripts/export_video.py 2024-02-20T12_56_22 24000f 27000f --step 5
+```
+
+Start and end take seconds (`495`), `mm:ss.ms` (`8:15.5`) or frame numbers (`24750f`); the end
+is not included. `--full-timeline` shows the whole session in the timeline instead. ffmpeg comes
+from the `imageio-ffmpeg` package, so no system install is needed. On a laptop's integrated GPU
+(Intel UHD 620) it renders about 22 frames/s, so a 15 s real-time clip takes about 35 s; a 1400x900
+clip is roughly 0.25 MB per second of video.
+
 For quick non-interactive exploration, plain `.py` files with `# %%` cells also run in
 [Zed's REPL](https://zed.dev/docs/repl) (`repl: run`), using the project `.venv` as the kernel.
 
