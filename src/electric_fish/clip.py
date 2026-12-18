@@ -11,6 +11,8 @@ import math
 import re
 from dataclasses import dataclass
 
+import numpy as np
+
 SOURCE_FPS = 50.0  # every session is filmed at 50 frames/s
 MAX_OUTPUT_FPS = 50.0  # higher rates play badly in browsers, PowerPoint and Slack
 
@@ -136,3 +138,35 @@ def plan_clip(
             f"use a frame step of {auto_step(speed, fps, max_fps)} or more"
         )
     return plan
+
+
+def parse_span(text: str, fps: float = SOURCE_FPS) -> tuple[int, int]:
+    """Frame range for ``"START-END"`` (END exclusive), or one frame for a single time.
+
+    Both ends take the forms :func:`parse_time` reads: ``"333.9-334.1"``, ``"5:06.5-5:07"``,
+    ``"16695f-16705f"``.
+    """
+    if "-" not in text:
+        start = parse_time(text, fps)
+        return start, start + 1
+    a, b = text.split("-", 1)
+    start, stop = parse_time(a, fps), parse_time(b, fps)
+    if stop <= start:
+        raise ValueError(f"Span {text!r} ends before it starts")
+    return start, stop
+
+
+def ring(points, pad: float = 20.0, n: int = 48):
+    """Closed circle around the finite (x, y) ``points``, ``pad`` px beyond the farthest one.
+
+    Returns an ``(n + 1, 2)`` array (first point repeated at the end), or ``None`` when no
+    point is finite.
+    """
+    p = np.asarray(points, float).reshape(-1, 2)
+    p = p[np.isfinite(p).all(axis=1)]
+    if not len(p):
+        return None
+    center = (p.min(axis=0) + p.max(axis=0)) / 2
+    radius = np.linalg.norm(p - center, axis=1).max() + pad
+    angle = np.linspace(0, 2 * np.pi, n + 1)
+    return center + radius * np.c_[np.cos(angle), np.sin(angle)]

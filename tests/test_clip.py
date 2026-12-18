@@ -1,6 +1,15 @@
+import numpy as np
 import pytest
 
-from electric_fish.clip import auto_step, format_clock, parse_time, plan_clip, timeline_window
+from electric_fish.clip import (
+    auto_step,
+    format_clock,
+    parse_span,
+    parse_time,
+    plan_clip,
+    ring,
+    timeline_window,
+)
 
 
 @pytest.mark.parametrize(
@@ -107,3 +116,38 @@ def test_timeline_window():
     assert timeline_window(0, 100, 60000) == (0, 1500)  # kept inside the video
     assert timeline_window(59900, 60000, 60000) == (58500, 60000)
     assert timeline_window(0, 100, 1000) == (0, 1500)  # video shorter than the window
+
+
+@pytest.mark.parametrize(
+    "text, span",
+    [
+        ("333.9-334.1", (16695, 16705)),
+        ("16695f-16705f", (16695, 16705)),
+        ("0:10", (500, 501)),
+        ("5:06.5-5:07", (15325, 15350)),
+        ("10", (500, 501)),
+    ],
+)
+def test_parse_span(text, span):
+    assert parse_span(text) == span
+
+
+@pytest.mark.parametrize("text", ["12-10", "5-5", "1-2-3", "a-b"])
+def test_parse_span_rejects(text):
+    with pytest.raises(ValueError):
+        parse_span(text)
+
+
+def test_ring_encloses_points():
+    pts = np.array([[100, 100], [200, 100], [np.nan, np.nan], [150, 180]])
+    r = ring(pts, pad=10, n=32)
+    assert r.shape == (33, 2)
+    np.testing.assert_allclose(r[0], r[-1])
+    center = r[:-1].mean(axis=0)
+    radius = np.linalg.norm(r - center, axis=1)
+    finite = pts[np.isfinite(pts).all(axis=1)]
+    assert np.linalg.norm(finite - center, axis=1).max() + 10 == pytest.approx(radius.min())
+
+
+def test_ring_no_points():
+    assert ring(np.full((5, 2), np.nan)) is None
