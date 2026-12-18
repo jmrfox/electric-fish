@@ -117,7 +117,10 @@ def main() -> None:
     parser.add_argument(
         "--event", help="START-END during which rings show and the caption turns red"
     )
-    parser.add_argument("--zoom", help="X0,Y0,X1,Y1: show this region of the video (pixels)")
+    parser.add_argument(
+        "--zoom",
+        help="X0,Y0,X1,Y1: show this region of the video (pixels; write --zoom=-10,... if X0 < 0)",
+    )
     parser.add_argument("--quality", type=float, default=7, help="0-10, ffmpeg quality (7)")
     args = parser.parse_args()
 
